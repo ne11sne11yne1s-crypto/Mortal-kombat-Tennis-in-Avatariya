@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Турнир 16 игроков PRO FINAL</title>
+
+<style>
+body{
+    font-family:Arial;
+    background:#eef3f0;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    position:relative;
+    width:1200px;
+    height:820px;
+    margin:auto;
+}
+
+.match{
+    position:absolute;
+    width:150px;
+}
+
+.player{
+    display:flex;
+    justify-content:space-between;
+    padding:4px;
+    cursor:pointer;
+}
+
+.player:hover{background:#e0f2e9}
+
+.winner{
+    background:#b8e6d1;
+    font-weight:bold;
+}
+
+input{
+    width:100px;
+    border:none;
+    border-bottom:1px solid #aaa;
+}
+
+.result-box{
+    position:absolute;
+    right:10px;
+    top:10px;
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    text-align:left;
+}
+
+.result-box div{
+    margin:6px 0;
+    font-weight:bold;
+}
+
+svg{
+    position:absolute;
+    top:0;
+    left:0;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🏓 Турнирная сетка (PRO FINAL)</h2>
+
+<div class="container">
+
+<!-- РЕЗУЛЬТАТЫ -->
+<div class="result-box">
+<div>🥇 1 место: <span id="first">—</span></div>
+<div>🥈 2 место: <span id="second">—</span></div>
+<div>🥉 3 место: <span id="third">—</span></div>
+</div>
+
+<!-- SVG линии -->
+<svg width="1200" height="820" stroke="#888" fill="none">
+
+<!-- 1/8 → 1/4 -->
+<g>
+<line x1="170" y1="80" x2="300" y2="80"/>
+<line x1="170" y1="160" x2="300" y2="160"/>
+<line x1="300" y1="80" x2="300" y2="160"/>
+
+<line x1="170" y1="240" x2="300" y2="240"/>
+<line x1="170" y1="320" x2="300" y2="320"/>
+<line x1="300" y1="240" x2="300" y2="320"/>
+
+<line x1="170" y1="400" x2="300" y2="400"/>
+<line x1="170" y1="480" x2="300" y2="480"/>
+<line x1="300" y1="400" x2="300" y2="480"/>
+
+<line x1="170" y1="560" x2="300" y2="560"/>
+<line x1="170" y1="640" x2="300" y2="640"/>
+<line x1="300" y1="560" x2="300" y2="640"/>
+</g>
+
+<!-- 1/4 → полуфинал -->
+<g>
+<line x1="450" y1="120" x2="600" y2="120"/>
+<line x1="450" y1="280" x2="600" y2="280"/>
+<line x1="600" y1="120" x2="600" y2="280"/>
+
+<line x1="450" y1="440" x2="600" y2="440"/>
+<line x1="450" y1="600" x2="600" y2="600"/>
+<line x1="600" y1="440" x2="600" y2="600"/>
+</g>
+
+<!-- полуфинал → финал -->
+<g>
+<line x1="750" y1="200" x2="900" y2="200"/>
+<line x1="750" y1="520" x2="900" y2="520"/>
+<line x1="900" y1="200" x2="900" y2="520"/>
+</g>
+
+</svg>
+
+</div>
+
+<script>
+
+// создание матчей
+function createMatch(x,y){
+    const div = document.createElement('div');
+    div.className='match';
+    div.style.left=x+'px';
+    div.style.top=y+'px';
+
+    div.innerHTML = `
+        <div class="player"><input placeholder="Игрок"><span>__</span></div>
+        <div class="player"><input placeholder="Игрок"><span>__</span></div>
+    `;
+
+    document.querySelector('.container').appendChild(div);
+    return div;
+}
+
+// создаём сетку
+let r1=[], r2=[], r3=[];
+
+for(let i=0;i<8;i++) r1.push(createMatch(20, 50+i*80));
+for(let i=0;i<4;i++) r2.push(createMatch(320, 100+i*160));
+for(let i=0;i<2;i++) r3.push(createMatch(620, 180+i*320));
+
+let final = createMatch(920,260);
+let third = createMatch(920,460);
+
+// логика переходов
+function bind(source, target, index){
+    source.querySelectorAll('.player').forEach(p=>{
+        p.onclick=()=>{
+            source.querySelectorAll('.player').forEach(el=>el.classList.remove('winner'));
+            p.classList.add('winner');
+
+            if(target){
+                target.querySelectorAll('input')[index].value = p.querySelector('input').value;
+            }
+        }
+    });
+}
+
+// 1/8 → 1/4
+r1.forEach((m,i)=> bind(m, r2[Math.floor(i/2)], i%2));
+
+// 1/4 → полуфинал
+r2.forEach((m,i)=> bind(m, r3[Math.floor(i/2)], i%2));
+
+// полуфинал → финал + 3 место
+r3.forEach((m,i)=>{
+    m.querySelectorAll('.player').forEach((p,idx)=>{
+        p.onclick=()=>{
+            m.querySelectorAll('.player').forEach(el=>el.classList.remove('winner'));
+            p.classList.add('winner');
+
+            final.querySelectorAll('input')[i].value = p.querySelector('input').value;
+
+            let loser = m.querySelectorAll('.player')[idx===0?1:0];
+            third.querySelectorAll('input')[i].value = loser.querySelector('input').value;
+        }
+    });
+});
+
+// финал → 1 и 2 место
+final.querySelectorAll('.player').forEach((p,idx)=>{
+    p.onclick=()=>{
+        final.querySelectorAll('.player').forEach(el=>el.classList.remove('winner'));
+        p.classList.add('winner');
+
+        let win = p.querySelector('input').value;
+        let lose = final.querySelectorAll('.player')[idx===0?1:0].querySelector('input').value;
+
+        document.getElementById('first').innerText = win;
+        document.getElementById('second').innerText = lose;
+    }
+});
+
+// 3 место
+third.querySelectorAll('.player').forEach(p=>{
+    p.onclick=()=>{
+        third.querySelectorAll('.player').forEach(el=>el.classList.remove('winner'));
+        p.classList.add('winner');
+
+        document.getElementById('third').innerText = p.querySelector('input').value;
+    }
+});
+
+</script>
+
+</body>
+</html>
